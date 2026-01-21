@@ -1,0 +1,34 @@
+<!doctype html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Setup - LAN Messenger</title>
+    <style>
+        body { font-family: Arial; padding: 24px; max-width: 720px; margin: auto; }
+        .card { border:1px solid #ccc; padding:16px; border-radius:10px; }
+        .grid { display:flex; flex-wrap: wrap; gap:10px; margin-top:12px; }
+        .avatar { font-size: 28px; width: 52px; height: 52px; display:flex; align-items:center; justify-content:center;
+            border:1px solid #ddd; border-radius:10px; cursor:pointer; user-select:none; }
+        .avatar.selected { border-color: #000; }
+        input { width: 100%; padding:10px; font-size: 16px; }
+        button { padding:10px 14px; font-size:16px; cursor:pointer; margin-top:14px; }
+        .err { color: #b00020; margin-top: 10px; }
+    </style>
+</head>
+<body>
+<h2>LAN Messenger Setup</h2>
+
+<div class="card">
+    <label><b>Username</b></label>
+    <input id="username" placeholder="ex: root, neo, ghost..." />
+
+    <div style="margin-top:14px;"><b>Choose an avatar</b></div>
+    <div id="avatars" class="grid"></div>
+
+    <button id="save">Save & Enter</button>
+    <div id="err" class="err"></div>
+</div>
+
+<script src="setup.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>LAN Messenger</title>
+  <style>
+    body { font-family: Arial; padding: 16px; }
+    .row { display:flex; gap:16px; }
+    .card { border:1px solid #ccc; padding:12px; border-radius:8px; width: 33%; }
+    button { margin-left: 6px; }
+    input { width: 80%; }
+    li { margin: 6px 0; }
+    .messages { height:220px; overflow:auto; border:1px solid #ddd; padding:8px; background:#fafafa; }
+    .selected { font-weight: bold; }
+    .top { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+    .me { font-size: 20px; }
+    .link { margin-left:auto; }
+  </style>
+</head>
+<body>
+<div class="top">
+  <div class="me" id="me">Loading…</div>
+  <a class="link" href="/setup">Edit profile</a>
+</div>
+
+<div class="row">
+  <div class="card">
+    <h3>Peers</h3>
+    <ul id="peers"></ul>
+  </div>
+
+  <div class="card">
+    <h3>Requests</h3>
+    <ul id="requests"></ul>
+  </div>
+
+  <div class="card">
+    <h3>Connections</h3>
+    <ul id="connections"></ul>
+    <hr/>
+    <div>
+      <input id="msg" placeholder="message..." />
+      <button id="send">Send to selected</button>
+    </div>
+    <small>Click a connection to select it.</small>
+  </div>
+</div>
+
+<div class="card" style="width:100%; margin-top:16px;">
+  <h3>Messages</h3>
+  <div id="messages" class="messages"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
