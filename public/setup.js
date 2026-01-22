@@ -1,5 +1,5 @@
+// public/setup.js
 const AVATARS = ["🥷","🕶️","🧑‍💻","👨‍💻","👩‍💻","🕵️‍♂️","🕵️‍♀️","👾","🤖","🧠","🔐","🗝️","📡","💻","🖥️","🛰️","⚡"];
-
 let selected = "🧑‍💻";
 
 async function getJSON(url) {
@@ -13,13 +13,16 @@ async function postJSON(url, body) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body || {})
     });
-    return r.json();
+
+    let data = null;
+    try { data = await r.json(); } catch {}
+    if (!r.ok) return { ok: false, error: data?.error || `HTTP ${r.status}` };
+    return data;
 }
 
 function renderAvatars() {
     const box = document.getElementById("avatars");
     box.innerHTML = "";
-
     AVATARS.forEach(a => {
         const div = document.createElement("div");
         div.className = "avatar" + (a === selected ? " selected" : "");

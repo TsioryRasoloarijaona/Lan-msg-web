@@ -2,7 +2,6 @@
 const express = require("express");
 const os = require("os");
 const path = require("path");
-const fs = require("fs");
 
 const { startRecovery } = require("./recovery");
 const { startChatServer } = require("./chatServer");
@@ -11,54 +10,59 @@ const { createP2P } = require("./p2p");
 const HTTP_PORT = 3000;
 const CHAT_PORT = 5000;
 
-const PROFILE_PATH = path.join(__dirname, "..", "profile.json");
+// in-memory profile only
+let profile = { username: os.hostname(), avatar: "🧑‍💻" };
 
-function loadProfile() {
-    try {
-        const raw = fs.readFileSync(PROFILE_PATH, "utf8");
-        const p = JSON.parse(raw);
-        if (p && p.username && p.avatar) return { ...p, configured: true };
-    } catch {}
-    return { username: os.hostname(), avatar: "🧑‍💻", configured: false };
+// runtime services (start only after initialize)
+let recovery = null;
+let p2p = null;
+let tcpServer = null;
+let started = false;
+
+function startNetworkServices() {
+    if (started) return;
+
+    recovery = startRecovery({ username: profile.username, chatPort: CHAT_PORT });
+
+    p2p = createP2P({
+        instanceId: recovery.instanceId,
+        getProfile: () => profile,
+    });
+
+    tcpServer = startChatServer({
+        port: CHAT_PORT,
+        onConnection: (socket) => p2p.handleIncoming(socket),
+    });
+
+    started = true;
+    console.log(`[NET] Started: UDP recovery + TCP chat on :${CHAT_PORT}`);
 }
-
-function saveProfile(p) {
-    fs.writeFileSync(PROFILE_PATH, JSON.stringify(p, null, 2), "utf8");
-}
-
-let profile = loadProfile();
 
 const app = express();
 app.use(express.json());
-app.use(express.static(path.join(__dirname, "..", "public")));
 
-// Redirect root to setup if not configured
-app.get("/", (req, res, next) => {
-    if (!profile.configured) return res.redirect("/setup");
-    return next();
+// ✅ Serve static assets under /static ONLY (not at /)
+app.use("/static", express.static(path.join(__dirname, "..", "public")));
+
+// ✅ Force setup first (every server restart)
+app.get("/", (req, res) => {
+    if (!started) return res.redirect("/setup");
+    return res.sendFile(path.join(__dirname, "..", "public", "index.html"));
 });
 
-// Setup page
 app.get("/setup", (req, res) => {
-    res.sendFile(path.join(__dirname, "..", "public", "setup.html"));
+    return res.sendFile(path.join(__dirname, "..", "public", "setup.html"));
 });
 
-// Start recovery + p2p with dynamic profile
-const recovery = startRecovery({ username: profile.username, chatPort: CHAT_PORT });
-
-const p2p = createP2P({
-    instanceId: recovery.instanceId,
-    getProfile: () => profile,
-});
-
-// TCP server
-startChatServer({
-    port: CHAT_PORT,
-    onConnection: (socket) => p2p.handleIncoming(socket),
+// ✅ Prevent bypass: block direct /index.html when not initialized
+app.get("/index.html", (req, res) => {
+    if (!started) return res.redirect("/setup");
+    return res.sendFile(path.join(__dirname, "..", "public", "index.html"));
 });
 
 // ---- API ----
-app.get("/api/profile", (req, res) => res.json(profile));
+app.get("/api/status", (req, res) => res.json({ started }));
+app.get("/api/profile", (req, res) => res.json({ ...profile, started }));
 
 app.post("/api/profile", (req, res) => {
     const username = String(req.body?.username || "").trim();
@@ -68,26 +72,31 @@ app.post("/api/profile", (req, res) => {
         return res.status(400).json({ ok: false, error: "username length must be 2..24" });
     }
 
-    profile = { username, avatar, configured: true };
-    saveProfile(profile);
-
-    // update recovery broadcast
-    recovery.setUsername(profile.username);
-
-    return res.json({ ok: true, profile });
+    profile = { username, avatar };
+    startNetworkServices();
+    return res.json({ ok: true, profile, started });
 });
 
-app.get("/api/peers", (req, res) => res.json(recovery.getPeers()));
-app.get("/api/requests", (req, res) => res.json(p2p.getRequests()));
-app.get("/api/connections", (req, res) => res.json(p2p.getConnections()));
+function requireNetwork(req, res, next) {
+    if (!started || !recovery || !p2p) {
+        return res.status(409).json({ ok: false, error: "System not initialized. Go to /setup." });
+    }
+    next();
+}
 
-app.get("/api/messages", (req, res) => {
-    const messages = p2p.getMessages(req.query.connId ? Number(req.query.connId) : null);
-    res.json(messages);
+app.get("/api/peers", requireNetwork, (req, res) => res.json(recovery.getPeers()));
+app.get("/api/requests", requireNetwork, (req, res) => res.json(p2p.getRequests()));
+app.get("/api/connections", requireNetwork, (req, res) => res.json(p2p.getConnections()));
+
+app.get("/api/messages", requireNetwork, (req, res) => {
+    const connId = req.query.connId ? Number(req.query.connId) : null;
+    res.json(p2p.getMessages(connId));
 });
 
-app.post("/api/connect", async (req, res) => {
+app.post("/api/connect", requireNetwork, async (req, res) => {
     const { ip, port } = req.body || {};
+    if (!ip) return res.status(400).json({ ok: false, error: "Missing ip" });
+
     try {
         const out = await p2p.requestConnection({ ip, port: Number(port || CHAT_PORT) });
         res.json({ ok: true, ...out });
@@ -96,17 +105,20 @@ app.post("/api/connect", async (req, res) => {
     }
 });
 
-app.post("/api/requests/:id/accept", (req, res) => res.json({ ok: p2p.accept(req.params.id) }));
-app.post("/api/requests/:id/reject", (req, res) =>
+app.post("/api/requests/:id/accept", requireNetwork, (req, res) =>
+    res.json({ ok: p2p.accept(req.params.id) })
+);
+
+app.post("/api/requests/:id/reject", requireNetwork, (req, res) =>
     res.json({ ok: p2p.reject(req.params.id, req.body?.reason || "rejected") })
 );
 
-app.post("/api/send", (req, res) => {
+app.post("/api/send", requireNetwork, (req, res) => {
     const { connId, text } = req.body || {};
     res.json({ ok: p2p.sendMessage(Number(connId), String(text || "")) });
 });
 
 app.listen(HTTP_PORT, () => {
     console.log(`UI: http://localhost:${HTTP_PORT}`);
-    console.log(`P2P TCP listening on :${CHAT_PORT}`);
+    console.log(`[BOOT] Setup required. Network OFF until Initialize.`);
 });

@@ -1,34 +1,57 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8" />
-    <title>Setup - LAN Messenger</title>
-    <style>
-        body { font-family: Arial; padding: 24px; max-width: 720px; margin: auto; }
-        .card { border:1px solid #ccc; padding:16px; border-radius:10px; }
-        .grid { display:flex; flex-wrap: wrap; gap:10px; margin-top:12px; }
-        .avatar { font-size: 28px; width: 52px; height: 52px; display:flex; align-items:center; justify-content:center;
-            border:1px solid #ddd; border-radius:10px; cursor:pointer; user-select:none; }
-        .avatar.selected { border-color: #000; }
-        input { width: 100%; padding:10px; font-size: 16px; }
-        button { padding:10px 14px; font-size:16px; cursor:pointer; margin-top:14px; }
-        .err { color: #b00020; margin-top: 10px; }
-    </style>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LAN Messenger - Hacker Edition</title>
+    <link rel="stylesheet" href="/static/setup.css" />
 </head>
 <body>
-<h2>LAN Messenger Setup</h2>
+<!-- background glow -->
+<div class="bg"></div>
 
-<div class="card">
-    <label><b>Username</b></label>
-    <input id="username" placeholder="ex: root, neo, ghost..." />
+<main class="wrap">
+    <section class="panel" role="dialog" aria-label="Setup">
+        <header class="header">
+            <div class="title">LAN_MESSENGER</div>
+            <div class="subtitle">// SECURE PEER-TO-PEER COMMUNICATION //</div>
+        </header>
 
-    <div style="margin-top:14px;"><b>Choose an avatar</b></div>
-    <div id="avatars" class="grid"></div>
+        <div class="rule"></div>
 
-    <button id="save">Save & Enter</button>
-    <div id="err" class="err"></div>
-</div>
+        <div class="form">
+            <div class="prompt">
+                <span class="tag">root@system:~$</span>
+                <span class="cmd">ENTER USERNAME</span>
+            </div>
 
-<script src="setup.js"></script>
+            <div class="inputShell">
+                <input id="username" type="text" placeholder="anonymous" autocomplete="off" />
+                <div class="scanline"></div>
+            </div>
+
+            <div class="prompt" style="margin-top:18px;">
+                <span class="tag">root@system:~$</span>
+                <span class="cmd">SELECT AVATAR</span>
+            </div>
+
+            <div id="avatars" class="avatarGrid"></div>
+
+            <button id="save" class="btn">
+                INITIALIZE SYSTEM
+            </button>
+
+            <div id="err" class="err"></div>
+        </div>
+
+        <footer class="footer">
+            <div class="footerLine"></div>
+            <div class="footerLine faint"></div>
+            <div class="footerLine faint2"></div>
+        </footer>
+    </section>
+</main>
+
+<script src="/static/setup.js"></script>
 </body>
 </html>
